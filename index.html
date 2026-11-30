@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pengembalian Dana Pelanggan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap">
+<style>
+:root{
+  box-sizing:border-box;
+  --bg:#f3f6f8;--surface:#ffffff;--ink:#16222b;--muted:#5d6e7a;--line:#d6dee4;
+  --accent:#0b6e8a;--accent-ink:#ffffff;--err:#b3261e;
+  --c-wait:#c98a1b;--c-proc:#2a86a8;--c-done:#2e9559;--c-rej:#a8555a;
+  --chip-wait:#fdf0d5;--chip-proc:#dbeef6;--chip-done:#dcf2e4;--chip-rej:#f7e1e2;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    color-scheme:dark;
+    --bg:#0f171d;--surface:#16212a;--ink:#e6eef3;--muted:#98a9b5;--line:#2a3944;
+    --accent:#4cc0de;--accent-ink:#06222b;--err:#ff8a80;
+    --chip-wait:#3a2f14;--chip-proc:#14323d;--chip-done:#173826;--chip-rej:#3b1d20;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0f171d;--surface:#16212a;--ink:#e6eef3;--muted:#98a9b5;--line:#2a3944;
+  --accent:#4cc0de;--accent-ink:#06222b;--err:#ff8a80;
+  --chip-wait:#3a2f14;--chip-proc:#14323d;--chip-done:#173826;--chip-rej:#3b1d20;
+}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5}
+.wrap{max-width:1120px;margin:0 auto;padding:26px 18px 56px}
+h1{font-size:clamp(1.5rem,4vw,2.1rem);font-weight:800;letter-spacing:-.02em;margin:0 0 4px}
+.sub{margin:0;color:var(--muted)}
+nav{display:flex;gap:6px;margin:20px 0;border-bottom:1px solid var(--line)}
+nav button{background:none;border:0;border-bottom:3px solid transparent;padding:10px 14px;font:inherit;font-weight:500;color:var(--muted);cursor:pointer}
+nav button[aria-current="page"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:700}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px}
+.panel h2{font-size:1.05rem;margin:0 0 14px;font-weight:700}
+.field{margin-bottom:14px}
+label{display:block;font-size:.86rem;font-weight:500;margin-bottom:5px}
+input,select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.hint{font-size:.78rem;color:var(--muted);margin-top:4px}
+.err{font-size:.78rem;color:var(--err);margin-top:4px}
+.invalid{border-color:var(--err)}
+.money{position:relative}.money span{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted);font-weight:500}
+.money input{padding-left:40px;font-variant-numeric:tabular-nums}
+button{font:inherit;cursor:pointer;border-radius:8px;border:1px solid transparent}
+.primary{background:var(--accent);color:var(--accent-ink);font-weight:700;padding:11px 18px}
+.primary:hover{filter:brightness(1.08)}
+.ghost{background:transparent;color:var(--muted);border-color:var(--line);padding:7px 12px;font-size:.84rem}
+.ghost:hover{color:var(--ink);border-color:var(--muted)}
+.ghost.del:hover{color:var(--err);border-color:var(--err)}
+.formbox{max-width:440px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.stat small{color:var(--muted);display:block}
+.stat b{font-size:1.35rem;font-variant-numeric:tabular-nums;display:block;overflow-wrap:anywhere}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;background:var(--line);margin:6px 0 10px}
+.bar i{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.82rem;color:var(--muted)}
+.legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;background:var(--c)}
+.tools{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 12px}
+.tools input{flex:1 1 220px;width:auto}.tools select{width:auto;flex:0 0 auto}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:.88rem;min-width:720px}
+th{text-align:left;font-weight:500;color:var(--muted);padding:8px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
+td.num{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:500}
+.acc,.time{font-variant-numeric:tabular-nums;color:var(--muted);font-size:.8rem}
+.status{font-size:.8rem;padding:5px 8px;border-radius:999px;border:0;width:auto;font-weight:500;color:var(--ink)}
+.s-Menunggu{background:var(--chip-wait)}.s-Diproses{background:var(--chip-proc)}.s-Selesai{background:var(--chip-done)}.s-Ditolak{background:var(--chip-rej)}
+.empty{padding:30px 10px;text-align:center;color:var(--muted)}
+.notice{padding:14px 16px;border:1px solid var(--line);border-radius:10px;background:var(--surface);color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-size:.88rem;opacity:0;pointer-events:none;transition:opacity .2s}
+.toast.show{opacity:1}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+
+.gate{max-width:440px;text-align:left}
+.gate p{margin:0 0 8px;color:var(--muted)}
+.who{font-size:.86rem;color:var(--muted);margin:-6px 0 14px}
+.mine{margin-top:18px;max-width:640px}
+.mine .row{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--line);font-size:.88rem}
+.mine .row:last-child{border-bottom:0}
+.mine .row div{min-width:0}
+.mine .row .r{text-align:right;white-space:nowrap}
+optgroup{font-weight:700}
+
+.authbox{max-width:420px}
+.seg{display:flex;gap:6px;margin-bottom:16px}
+.seg button{flex:1;background:var(--bg);border:1px solid var(--line);padding:9px;color:var(--muted);font-weight:500}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent);font-weight:700}
+.topbar{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.topbar .who{margin:0}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Pengembalian dana pelanggan</h1>
+  <p class="sub">Masuk dengan akun Anda, ajukan pengembalian dana, dan pantau statusnya.</p>
+  <div id="status-msg" class="notice" hidden style="margin-top:16px"></div>
+
+  <section id="view-auth" hidden style="margin-top:20px">
+    <div class="panel authbox">
+      <div class="seg" role="group" aria-label="Pilih tindakan">
+        <button type="button" id="m-login" aria-pressed="true">Masuk</button>
+        <button type="button" id="m-register" aria-pressed="false">Daftar</button>
+      </div>
+      <div class="field" id="f-fullname" hidden><label for="fullname">Nama lengkap</label>
+        <input id="fullname" autocomplete="name"><div class="err" id="e-fullname"></div></div>
+      <div class="field"><label for="email">Email</label>
+        <input id="email" type="email" autocomplete="email" placeholder="nama@email.com"><div class="err" id="e-email"></div></div>
+      <div class="field"><label for="password">Kata sandi</label>
+        <input id="password" type="password" autocomplete="current-password"><div class="hint" id="h-pass" hidden>Minimal 8 karakter.</div><div class="err" id="e-password"></div></div>
+      <button class="primary" id="auth-go" type="button" style="width:100%">Masuk</button>
+    </div>
+  </section>
+
+  <section id="view-app" hidden>
+    <div class="topbar" style="margin:16px 0 0">
+      <div class="who" id="who"></div>
+      <button class="ghost" id="logout" type="button">Keluar</button>
+    </div>
+    <nav aria-label="Tampilan">
+      <button type="button" id="tab-formulir" data-view="formulir" aria-current="page">Formulir pengajuan</button>
+      <button type="button" id="tab-dashboard" data-view="dashboard" hidden>Dashboard admin</button>
+    </nav>
+
+    <section id="view-formulir">
+      <div class="panel formbox">
+        <h2>Data pengembalian dana</h2>
+        <div class="field"><label for="bank">Bank atau e-wallet</label>
+          <select id="bank"><option value="">Pilih tujuan transfer</option>
+            <optgroup label="Bank">
+              <option>BCA</option><option>BRI</option><option>BNI</option><option>Mandiri</option>
+              <option>BSI</option><option>SeaBank</option><option>CIMB Niaga</option><option>Permata</option>
+              <option>BTN</option><option>Danamon</option><option>Bank Sulselbar</option><option>Bank lainnya</option>
+            </optgroup>
+            <optgroup label="E-wallet">
+              <option>GoPay</option><option>OVO</option><option>DANA</option><option>ShopeePay</option>
+              <option>LinkAja</option><option>E-wallet lainnya</option>
+            </optgroup>
+          </select>
+          <div class="err" id="e-bank"></div></div>
+        <div class="field"><label for="norek" id="l-norek">Nomor rekening</label>
+          <input id="norek" inputmode="numeric" autocomplete="off" placeholder="Contoh: 1234567890">
+          <div class="hint" id="h-norek">Hanya angka, 6 sampai 20 digit.</div><div class="err" id="e-norek"></div></div>
+        <div class="field"><label for="nama" id="l-nama">Nama pemilik rekening</label>
+          <input id="nama" autocomplete="off" placeholder="Sesuai buku tabungan"><div class="err" id="e-nama"></div></div>
+        <div class="field"><label for="nominal">Nominal dana</label>
+          <div class="money"><span>Rp</span><input id="nominal" inputmode="numeric" autocomplete="off" placeholder="0"></div>
+          <div class="err" id="e-nominal"></div></div>
+        <button class="primary" id="simpan" type="button" style="width:100%">Kirim pengajuan</button>
+      </div>
+      <div class="panel mine" id="mine" hidden>
+        <h2>Pengajuan saya</h2>
+        <div id="mine-list"></div>
+      </div>
+    </section>
+
+    <section id="view-dashboard" hidden>
+      <div class="stats" id="stats"></div>
+      <div class="panel" style="margin-bottom:16px">
+        <h2>Sebaran nominal per status</h2>
+        <div class="bar" id="bar" role="img" aria-label="Sebaran nominal per status"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="panel">
+        <h2>Semua pengajuan</h2>
+        <div class="tools">
+          <input id="q" type="search" placeholder="Cari nama, akun, bank, atau nomor" aria-label="Cari pengajuan">
+          <select id="f-status" aria-label="Filter status">
+            <option value="">Semua status</option><option>Menunggu</option><option>Diproses</option><option>Selesai</option><option>Ditolak</option>
+          </select>
+          <button class="ghost" id="refresh" type="button">Muat ulang</button>
+          <button class="ghost" id="csv" type="button">Unduh CSV</button>
+        </div>
+        <div class="tablewrap"><table>
+          <thead><tr><th>Diajukan</th><th>Akun pengaju</th><th>Penerima</th><th>Tujuan transfer</th><th>Nominal</th><th>Status</th><th></th></tr></thead>
+          <tbody id="rows"></tbody>
+        </table></div>
+        <div class="empty" id="empty"></div>
+      </div>
+    </section>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.111.0"></script>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
